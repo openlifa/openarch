@@ -77,6 +77,10 @@ extern "C" void arch_cpu_set_tls(void* p) {
 }
 
 // An interrupt that is there ends the `wfi` though it is off; it is taken as soon as they are on.
-extern "C" void arch_cpu_rest(void) {
+// Calls, and never put into the caller: the handler keeps what a called function does.
+extern "C" [[gnu::noinline]] void arch_cpu_rest(void) {
     asm volatile("wfi\n\tcsrsi mstatus, 8\n\tcsrci mstatus, 8" ::: "memory");
+}
+extern "C" [[gnu::noinline]] void arch_cpu_take_interrupts(void) {
+    asm volatile("csrsi mstatus, 8\n\tcsrci mstatus, 8" ::: "memory");
 }

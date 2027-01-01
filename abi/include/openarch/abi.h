@@ -239,6 +239,14 @@ void  arch_cpu_fence(int barrier);
  * that was there already is enough. What a kernel does where nothing runs. */
 void  arch_cpu_rest(void);
 
+/* 0.10: the same without the sleep: the interrupts that are there are taken, and
+ * the handler has had them before this returns. What a kernel that runs with
+ * interrupts off does in the midst of long work.
+ *
+ * To whoever calls either of them it is a call: what a called function need not
+ * keep, the floating-point registers among it, the handler may have changed.  */
+void  arch_cpu_take_interrupts(void);
+
 /* ⭐ THE OTHER POINTER SLOT: THE ONE THE RUNNING *CONTEXT* OWNS, NOT THE ONE
  * THE PROCESSOR OWNS.
  *

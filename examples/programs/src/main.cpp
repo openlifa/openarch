@@ -156,6 +156,9 @@ extern "C" int probe_main() {
     machine::interrupt_soon();
     arch::rest();
     said("its kernel rests until there is an interrupt", g_interrupts == 1 && !arch::interrupts_enabled());
+    machine::interrupt_soon();
+    for (int turn = 0; turn < 100'000'000 && g_interrupts == 1; ++turn) arch::take_interrupts();
+    said("and takes one in the midst of its work", g_interrupts == 2 && !arch::interrupts_enabled());
 
     bool held = asks(0, kPresent, 1);
     for (int at = 1; at < 6; ++at) held = held && arch::argument(g_state[0], at) == static_cast<arch_u64>(at + 1);
