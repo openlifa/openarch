@@ -23,10 +23,10 @@ namespace {
 
 constexpr arch_u64 kPage = 4096;
 constexpr arch_u64 kCode = 0x20'0000'0000;   // a program's code lies so much above where the kernel has it
-constexpr arch_u64 kData = 0x30'0000'0000;   // its data, with the gates at the end and the stack below them
-constexpr arch_u64 kGates = kPage - 64, kStack = kGates - 64;
+constexpr arch_u64 kData = 0x30'0000'0000;   // its data, with the stack at the end
+constexpr arch_u64 kGates = kData + kPage;   // and what it asks by
 
-enum Mode : long { kAsks, kSpins, kWrites };
+enum Mode : long { kAsks, kSpins, kWrites, kRuns };
 enum Number : arch_u32 { kFirst = 7, kSecond, kFloats, kKept, kTouched, kPresent = 0x12345678 };
 
 // What a program finds at the beginning of its data.
@@ -44,6 +44,7 @@ struct Data {
         data->count = data->own;
         for (;;) data->ask[1](data->count, 0, 0, 0, 0, 0);
     }
+    if (data->mode == kRuns) reinterpret_cast<void (*)()>(data)();
     const long answer = data->ask[0](1, 2, 3, 4, 5, 6);
     data->ask[0](answer, 0, 0, 0, 0, 0);
     data->ask[0](program_keeps(data->ask[0], 4711), 0, 0, 0, 0, 0);
@@ -54,6 +55,7 @@ constexpr int kTables = 64;
 alignas(kPage) arch_u64 g_tables[kTables][512];
 int g_tables_used = 0;
 alignas(kPage) unsigned char g_data[2][kPage];
+alignas(kPage) unsigned char g_gates[kPage];
 alignas(64) unsigned char g_state[2][2048];
 alignas(16) unsigned char g_processor[16384];
 volatile long g_secret = 42;
@@ -94,12 +96,11 @@ arch_u64* space_of_program(int which, Mode mode, long own) {
         for (arch_u64 at = code / kPage * kPage; at < code + 1024; at += kPage)
             map(root, kCode + at, at, arch::perm::read_exec, arch::memory_type::normal, true);
     unsigned char* const page = g_data[which];
-    map(root, kData, address(page), arch::perm::read_write_exec, arch::memory_type::normal, true);
+    map(root, kData, address(page), arch::perm::read_write, arch::memory_type::normal, true);
+    map(root, kGates, address(g_gates), arch::perm::read_exec, arch::memory_type::normal, true);
     Data& data = *reinterpret_cast<Data*>(page);
-    data = {mode, own, {reinterpret_cast<Ask>(kData + kGates), reinterpret_cast<Ask>(kData + kGates + 32)}, 0, &g_secret};
-    arch::write_gate(page + kGates, kPresent);
-    arch::write_gate(page + kGates + 32, kTouched);
-    arch::init_user(g_state[which], kCode + address(reinterpret_cast<void*>(&program)), kData + kStack, kData);
+    data = {mode, own, {reinterpret_cast<Ask>(kGates), reinterpret_cast<Ask>(kGates + 32)}, 0, &g_secret};
+    arch::init_user(g_state[which], kCode + address(reinterpret_cast<void*>(&program)), kData + kPage, kData);
     return root;
 }
 
@@ -139,6 +140,9 @@ extern "C" int probe_main() {
     arch::enable_interrupts(false);
     arch::set_handler(&on_trap);
     arch::enable_user(g_processor);
+    arch::install_memory_attributes();
+    arch::write_gate(g_gates, kPresent);
+    arch::write_gate(g_gates + 32, kTouched);
     arch_u64* const first = space_of_program(0, kAsks, 0);
     arch::use_space(address(first));
     said("its kernel is in a space", arch::current_space() == address(first)
@@ -163,6 +167,10 @@ extern "C" int probe_main() {
     said("may not read what is the kernel's", arch::kind_of(why) == arch::trap_kind::page_fault
          && why.addr == address(&g_secret));
 
+    arch::use_space(address(space_of_program(0, kRuns, 0)));
+    arch::run_user(g_state[0], why);
+    said("may not run what is its data", arch::kind_of(why) == arch::trap_kind::page_fault && why.pc == kData);
+
     const auto& data = reinterpret_cast<const Data&>(g_data[0]);
     arch::use_space(address(space_of_program(0, kSpins, 0)));
     long before = -1;
@@ -186,7 +194,7 @@ extern "C" int probe_main() {
     arch::use_space(address(one));
     held = held && asks(0, kTouched, 100);
     said("has its own at an address another has as well", held);
-    map(one, kData, address(g_data[1]), arch::perm::read_write_exec, arch::memory_type::normal, true);
+    map(one, kData, address(g_data[1]), arch::perm::read_write, arch::memory_type::normal, true);
     arch::forget(kData);
     said("finds what is mapped there later", asks(0, kTouched, 200));
 

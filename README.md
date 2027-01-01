@@ -196,7 +196,7 @@ Capability: `openarch:user`. It is not there on Cortex-M and ARMv7-A.
 |---|---|
 | The switch reaches, returns and preserves; traps classify; per-CPU round-trips; four barriers are accepted | One probe source, three emulators, in CI |
 | A trap resumes a **different** context | The same probe, on all three; the assertion is a counter the *other* context advanced, not that both printed |
-| A program without rights asks, is answered, keeps its registers, may not read what is the kernel's, is interrupted, and has its own memory at an address another has as well | `examples/programs`, one source, three emulators |
+| A program without rights asks, is answered, keeps its registers, may not read what is the kernel's nor run its own data, is interrupted, and has its own memory at an address another has as well | `examples/programs`, one source, three emulators |
 | The partial backend preempts | `examples/preempt` on `mps2-an385`, in its own job: two tasks that never yield, each proving it was interrupted |
 | The one-line usage REACHES that backend | Five fresh projects, one per M-profile arch spelling: `openarch = "<version>"` and nothing else must pull the backend in |
 | The entry encodings | A host unit test that holds **all three** encoders at once |

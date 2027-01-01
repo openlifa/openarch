@@ -52,6 +52,16 @@ constexpr arch_u64 kPatLayout =
 constexpr arch_u64 kCr4Smep = 1ULL << 20;
 constexpr arch_u64 kCr4Smap = 1ULL << 21;
 
+// The right not to be executed: until it is there, bit 63 of an entry is reserved, and an access through such an entry
+// is a fault, whatever it is for.
+constexpr unsigned kEfer = 0xC0000080u;
+constexpr arch_u64 kNoExecute = 1ULL << 11;
+
+inline arch_u64 rdmsr(unsigned msr) noexcept {
+    unsigned low, high;
+    asm volatile("rdmsr" : "=a"(low), "=d"(high) : "c"(msr));
+    return static_cast<arch_u64>(high) << 32 | low;
+}
 inline void wrmsr(unsigned msr, arch_u64 v) noexcept {
     asm volatile("wrmsr" ::
                  "c"(msr),
@@ -63,6 +73,8 @@ inline void wrmsr(unsigned msr, arch_u64 v) noexcept {
 
 extern "C" void arch_pte_install_memory_attributes(void) {
     wrmsr(kIa32Pat, kPatLayout);
+    // Every processor that has 64 bits has it, except where its firmware switched it off: nothing can be mapped there.
+    wrmsr(kEfer, rdmsr(kEfer) | kNoExecute);
 
     // ⚠️ SMEP IS PART OF THIS CALL BECAUSE THE ENCODER CANNOT EXPRESS WHAT THE
     // OTHER TWO MACHINES EXPRESS IN THE ENTRY.
