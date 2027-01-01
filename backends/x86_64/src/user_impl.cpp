@@ -121,7 +121,7 @@ void arch_user_init(void* memory, arch_uptr entry, arch_uptr stack_top, arch_upt
     for (arch_uptr at = 0; at < sizeof(Registers); ++at) static_cast<unsigned char*>(memory)[at] = 0;
     auto& state  = *static_cast<Registers*>(memory);
     state.rip    = entry;
-    state.rsp    = stack_top;
+    state.rsp    = stack_top - 8;   // where a function finds the address it returns to, and its stack so aligned
     state.rdi    = argument;
     state.cs     = kUserCode;
     state.ss     = kUserData;

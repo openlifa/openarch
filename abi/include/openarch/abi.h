@@ -316,7 +316,9 @@ void      arch_user_enable(void* processor);
  * aligned to 64. */
 arch_uptr arch_user_bytes(void);
 
-/* One that begins at `entry` with a stack and one argument; all else is zero. */
+/* One that begins at `entry` as a C function called with one argument, on a
+ * stack whose top is aligned to 16; all else is zero. It has nowhere to return
+ * to. */
 void arch_user_init(void* state, arch_uptr entry, arch_uptr stack_top,
                     arch_uptr argument);
 
