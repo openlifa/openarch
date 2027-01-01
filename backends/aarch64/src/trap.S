@@ -32,6 +32,14 @@
 
 /* One slot: open the frame, save x0, put the index in x0, join the common
  * path. Four instructions of the 32 a slot has room for. */
+/* Of a program without rights: that is `arch_user_run`'s (user.S). */
+.macro USER_SLOT idx
+    stp     x0, x1, [sp, #-16]!
+    mov     x1, #\idx
+    b       arch_user_trapped
+    .balign 0x80
+.endm
+
 .macro SLOT idx
     sub     sp, sp, #192
     str     x0, [sp, #0]
@@ -52,10 +60,10 @@ arch_vector_table:
     SLOT 5      /* Current EL with SPx    : IRQ         */
     SLOT 6      /* Current EL with SPx    : FIQ         */
     SLOT 7      /* Current EL with SPx    : SError      */
-    SLOT 8      /* Lower EL, AArch64      : Synchronous */
-    SLOT 9      /* Lower EL, AArch64      : IRQ         */
-    SLOT 10     /* Lower EL, AArch64      : FIQ         */
-    SLOT 11     /* Lower EL, AArch64      : SError      */
+    USER_SLOT 8      /* Lower EL, AArch64      : Synchronous */
+    USER_SLOT 9      /* Lower EL, AArch64      : IRQ         */
+    USER_SLOT 10     /* Lower EL, AArch64      : FIQ         */
+    USER_SLOT 11     /* Lower EL, AArch64      : SError      */
     SLOT 12     /* Lower EL, AArch32      : Synchronous */
     SLOT 13     /* Lower EL, AArch32      : IRQ         */
     SLOT 14     /* Lower EL, AArch32      : FIQ         */

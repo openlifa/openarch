@@ -43,6 +43,18 @@
     .globl  arch_trap_common
     .type   arch_trap_common, @function
 arch_trap_common:
+    /* Of a program without rights (the selector's low two bits): that is
+     * `arch_user_run`'s (user.S), but for the three that may come at any moment
+     * and have a stack of their own. */
+    testb   $3, 24(%rsp)
+    jz      1f
+    cmpq    $2, (%rsp)
+    je      1f
+    cmpq    $8, (%rsp)
+    je      1f
+    cmpq    $18, (%rsp)
+    jne     arch_user_trapped
+1:
     /* The caller-saved registers, in reverse argument order so that the block
      * reads the same way it is restored. The callee-saved ones are not saved:
      * `arch_trap_dispatch` is an ordinary C function and preserves them. */

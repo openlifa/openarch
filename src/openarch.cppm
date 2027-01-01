@@ -26,3 +26,5 @@ export import mcpplibs.openarch.context;
 export import mcpplibs.openarch.pte;
 export import mcpplibs.openarch.trap;
 export import mcpplibs.openarch.cpu;
+export import mcpplibs.openarch.space;
+export import mcpplibs.openarch.user;

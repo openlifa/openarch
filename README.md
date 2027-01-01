@@ -3,12 +3,13 @@
 The architecture-mechanism layer: execution contexts, traps and address spaces,
 as one interface over several instruction sets.
 
-**Status: 0.8.0.** Four interfaces — contexts, page-table entries, traps,
-per-CPU state and barriers — over **four** instruction sets: riscv64, aarch64,
-x86_64 and ARM Cortex-M. One probe source builds and runs on the first three and
-produces byte-identical output.
+**Status: 0.10.0.** Contexts, page-table entries, traps, per-CPU state and
+barriers, and — since 0.10 — address spaces and programs without rights, over
+riscv64, aarch64 and x86_64; the first of these without an address space over
+ARM Cortex-M and ARMv7-A as well. One probe source for each part builds and runs
+on the first three and produces byte-identical output.
 
-The fourth is the first **partial** backend. M-profile has no memory management
+Cortex-M was the first **partial** backend. M-profile has no memory management
 unit and no per-CPU register, so `openarch-cortex-m` declares neither
 `openarch:address-space` nor `openarch:percpu-register` — and a kernel that
 needs either is refused by name at resolution rather than by a wall of
@@ -154,12 +155,48 @@ x86_64 has one `NX` bit covering every privilege level. The rule comes from
 `CR4.SMEP` instead, which `install_memory_attributes()` sets — the same shape of
 answer as `MAIR_EL1`, arrived at for a different reason.
 
+## Programs without rights (0.10)
+
+```cpp
+arch::enable_user(processor);                       // once for each processor: memory that stays
+arch::init_user(state, entry, stack_top, argument);
+for (arch::trap_frame why;;) {
+    arch::run_user(state, why);                     // comes back when the program traps
+    if (arch::kind_of(why) == arch::trap_kind::call)
+        arch::set(state, arch::user_register::result,
+                  answer(arch::get(state, arch::user_register::number), arch::argument(state, 0)));
+}
+```
+
+**A program runs by a call that comes back.** Its trap is a return, with its
+registers in memory the kernel chose. A kernel needs no entry of its own and no
+stack for traps: the program's trap is handled on the stack `run_user` was
+called on, and the task that runs it is switched like any other. What differs
+between the machines — the task state of x86_64, `SP_EL1`, a second vector on
+riscv64 — stays in the backend.
+
+**How a program asks is a C function.** `write_gate(to, number)` writes one into
+a program's memory; to call it is to ask for `number` with its arguments, which
+the kernel reads by their place, as C has them. Neither side writes an
+instruction.
+
+The registers include the floating-point ones, other than a kernel's contexts:
+what a program had there is its own across every trap.
+
+Spaces are their root tables: `use_space`, `current_space`, `forget` for an
+entry that was changed, and `make_table` for the entries between the root and a
+page. Who maps what is the kernel's. On aarch64 a space is the lower half of the
+addresses, and `use_space` turns paging on where it was off.
+
+Capability: `openarch:user`. It is not there on Cortex-M and ARMv7-A.
+
 ## What is checked, and where
 
 | | Checked by |
 |---|---|
 | The switch reaches, returns and preserves; traps classify; per-CPU round-trips; four barriers are accepted | One probe source, three emulators, in CI |
 | A trap resumes a **different** context | The same probe, on all three; the assertion is a counter the *other* context advanced, not that both printed |
+| A program without rights asks, is answered, keeps its registers, may not read what is the kernel's, is interrupted, and has its own memory at an address another has as well | `examples/programs`, one source, three emulators |
 | The partial backend preempts | `examples/preempt` on `mps2-an385`, in its own job: two tasks that never yield, each proving it was interrupted |
 | The one-line usage REACHES that backend | Five fresh projects, one per M-profile arch spelling: `openarch = "<version>"` and nothing else must pull the backend in |
 | The entry encodings | A host unit test that holds **all three** encoders at once |
@@ -199,7 +236,7 @@ openarch/
 │   ├── riscv64/mcpp.toml  openarch-riscv64  → provides "openarch-backend"
 │   ├── aarch64/mcpp.toml  openarch-aarch64  → provides "openarch-backend"
 │   └── x86_64/mcpp.toml   openarch-x86-64   → provides "openarch-backend"
-└── examples/switch/       one probe source, run on every machine
+└── examples/              switch and programs: one source each, run on every machine
 ```
 
 ⭐ **The root is both a package and a workspace, and that is what makes a

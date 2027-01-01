@@ -58,6 +58,7 @@ enum class trap_kind {
     unaligned  = ARCH_TRAP_UNALIGNED,   // an access the machine will not perform
     interrupt  = ARCH_TRAP_INTERRUPT,   // asynchronous; `cause` names the source
     other      = ARCH_TRAP_OTHER,       // everything neither machine agrees about
+    call       = ARCH_TRAP_CALL,        // a program without rights asked for something
 };
 
 // What the handler is told.

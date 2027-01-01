@@ -1,0 +1,47 @@
+import mcpp;
+import std;
+
+// Where the image lies and which emulator runs it, by the target's processor, as in ../switch.
+int main() {
+    const std::string arch = mcpp::target_arch() ? mcpp::target_arch() : "";
+
+    if (arch == "riscv64")      mcpp::link_script("riscv64.ld");
+    else if (arch == "aarch64") mcpp::link_script("aarch64.ld");
+    else if (arch == "x86_64")  mcpp::link_script("x86_64.ld");
+    else {
+        std::cerr << "openarch: no memory map for arch '" << arch
+                  << "'. The probe runs on the two machines openarch has "
+                     "backends for; adding a third means adding a linker "
+                     "script beside this file and a machine_<arch>.cpp.\n";
+        return 1;
+    }
+
+    const char* pkg = (arch == "riscv64") ? "qemu-riscv"
+                    : (arch == "aarch64") ? "qemu-arm"
+                                          : "qemu-x86";
+    const char* sys = (arch == "riscv64") ? "riscv64"
+                    : (arch == "aarch64") ? "aarch64"
+                                          : "x86_64";
+    if (const char* dir = mcpp::xpkg_dir("xim", pkg); dir && *dir) {
+        mcpp::runner(std::format("{}/bin/qemu-system-{}", dir, sys).c_str());
+        mcpp::runner("-machine");
+        mcpp::runner(arch == "x86_64" ? "q35" : "virt");
+        if (arch == "aarch64") { mcpp::runner("-cpu"); mcpp::runner("cortex-a53"); }
+        mcpp::runner("-nographic");
+        mcpp::runner("-no-reboot");
+        if (arch == "riscv64") { mcpp::runner("-bios"); mcpp::runner("none"); }
+        mcpp::runner("-kernel");
+    } else {
+        mcpp::warning(std::format(
+            "{} is not installed, so `mcpp run --target {}-none-elf` has no "
+            "runner. `mcpp build` is unaffected. Install the three emulators "
+            "once:  xlings install qemu-riscv qemu-arm qemu-x86 -y",
+            pkg, arch).c_str());
+    }
+
+    mcpp::rerun_if_env_changed("MCPP_TARGET_ARCH");
+    mcpp::rerun_if_changed("riscv64.ld");
+    mcpp::rerun_if_changed("aarch64.ld");
+    mcpp::rerun_if_changed("x86_64.ld");
+    return 0;
+}

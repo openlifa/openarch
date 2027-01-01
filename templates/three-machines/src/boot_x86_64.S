@@ -99,7 +99,7 @@ _start:
     /* CR4.PAE. Long mode requires it; without it the mode switch below is a
      * #GP rather than a transition. */
     movl    %cr4, %eax
-    orl     $(1 << 5), %eax
+    orl     $((1 << 5) | (1 << 9) | (1 << 10)), %eax    /* and SSE, which a compiler uses for this target */
     movl    %eax, %cr4
 
     /* EFER: LME to enable long mode, NXE so that bit 63 of a page-table entry

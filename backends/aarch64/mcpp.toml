@@ -14,7 +14,7 @@
 [package]
 namespace   = "mcpplibs"
 name        = "openarch-aarch64"
-version     = "0.9.0"
+version     = "0.10.0"
 description = "openarch's aarch64 backend: the instructions behind the ABI"
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
@@ -56,7 +56,8 @@ repo        = "https://github.com/mcpplibs/openarch"
 provides    = ["openarch-backend",
                "openarch:address-space",
                "openarch:percpu-register",
-               "openarch:preemption"]
+               "openarch:preemption",
+               "openarch:user"]
 
 [build]
 sources = ["src/**"]

@@ -78,7 +78,8 @@ enum arch_trap_kind {
     ARCH_TRAP_ILLEGAL    = 2,
     ARCH_TRAP_UNALIGNED  = 3,
     ARCH_TRAP_INTERRUPT  = 4,
-    ARCH_TRAP_OTHER      = 5
+    ARCH_TRAP_OTHER      = 5,
+    ARCH_TRAP_CALL       = 6    /* 0.10: a program asked for something */
 };
 
 enum arch_barrier {
@@ -265,6 +266,78 @@ void  arch_cpu_fence(int barrier);
  * ⚠️ Undefined before someone sets it, exactly as the per-CPU slot is. */
 void* arch_cpu_tls(void);
 void  arch_cpu_set_tls(void* p);
+
+/* ── address spaces (0.10) ─────────────────────────────────────────────────
+ *
+ * Capability `openarch:address-space`, with the page-table entries above. Every
+ * space of these machines is a tree of tables of 512 entries over pages of
+ * 4096 bytes; a machine says how deep it is. Who maps what is the kernel's.
+ */
+
+/* An entry that leads to the next table. `arch_pte_phys` reads it back. */
+arch_u64 arch_pte_make_table(arch_u64 phys);
+
+/* Tables from the root to a page: 3 or 4. */
+int arch_space_levels(void);
+
+/* The space whose root table lies at `root`, from here on; what was remembered
+ * of another one is forgotten. Where addresses were physical until now, they
+ * are this space's afterwards: what runs has to be in it at the same address. */
+void     arch_space_use(arch_u64 root);
+arch_u64 arch_space_current(void);
+
+/* An entry for this address was changed in the present space. */
+void arch_space_forget(arch_uptr address);
+
+/* ── programs without rights (0.10) ────────────────────────────────────────
+ *
+ * Capability `openarch:user`. A program runs by a call that comes back:
+ * `arch_user_run` goes on with it, and returns when it asks for something, does
+ * what it may not, or is interrupted. Its registers are then in its state. A
+ * kernel so needs no entry of its own, it handles a program's trap on the stack
+ * it called from, and the task that runs one can be switched like any other.
+ *
+ * It is called with interrupts off and returns with them off. While the program
+ * runs they are on.
+ */
+
+/* What a processor needs for it, in memory that stays: so many bytes, aligned
+ * to 16. Once for each processor, before the first run on it; the trap handler
+ * may be set before or after. */
+arch_uptr arch_user_processor_bytes(void);
+void      arch_user_enable(void* processor);
+
+/* A program's registers, the floating-point ones among them: so many bytes,
+ * aligned to 64. */
+arch_uptr arch_user_bytes(void);
+
+/* One that begins at `entry` with a stack and one argument; all else is zero. */
+void arch_user_init(void* state, arch_uptr entry, arch_uptr stack_top,
+                    arch_uptr argument);
+
+/* `why->pc` is where it goes on; for a fault, the instruction that did it. */
+void arch_user_run(void* state, arch_trap_frame* why);
+
+enum arch_user_register {
+    ARCH_USER_PC       = 0,
+    ARCH_USER_STACK    = 1,
+    ARCH_USER_TLS      = 2,
+    ARCH_USER_NUMBER   = 3,   /* what it asks for (`arch_user_gate`) */
+    ARCH_USER_RESULT   = 4,   /* what a C function returns */
+    ARCH_USER_ARGUMENT = 16   /* of a C function, and those after it */
+};
+arch_uptr arch_user_get(const void* state, int which);
+void      arch_user_set(void* state, int which, arch_uptr value);
+
+/* So many arguments of a C function are in registers. Those behind them lie on
+ * its stack, from `arch_user_stack_arguments` bytes above ARCH_USER_STACK on. */
+int arch_user_arguments(void);
+int arch_user_stack_arguments(void);
+
+/* Writes a C function to `to`, in a program's memory: to call it is to ask the
+ * kernel for `number` with the same arguments, and it returns what the kernel
+ * puts into ARCH_USER_RESULT. At most 32 bytes; how many they are. */
+int arch_user_gate(void* to, arch_u32 number);
 
 #ifdef __cplusplus
 }  /* extern "C" */

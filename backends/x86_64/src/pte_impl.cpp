@@ -111,3 +111,7 @@ extern "C" void arch_pte_install_memory_attributes(void) {
 
 // x86-64 entries are eight bytes.
 extern "C" arch_u32 arch_pte_entry_bytes(void) { return 8; }
+
+extern "C" arch_u64 arch_pte_make_table(arch_u64 phys) {
+    return arch::x86_64::encode_table(phys);
+}

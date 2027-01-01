@@ -26,6 +26,7 @@ constexpr arch_u64 kInstrMisaligned = 0;
 constexpr arch_u64 kIllegalInstr    = 2;
 constexpr arch_u64 kBreakpoint      = 3;
 constexpr arch_u64 kLoadMisaligned  = 4;
+constexpr arch_u64 kCallOfProgram   = 8;    // `ecall`, by which a program asks
 constexpr arch_u64 kStoreMisaligned = 6;
 constexpr arch_u64 kInstrPageFault  = 12;
 constexpr arch_u64 kLoadPageFault   = 13;
@@ -79,6 +80,7 @@ void* g_switch_to   = nullptr;
 int classify(arch_u64 cause) noexcept {
         if (cause & kCauseInterrupt) return 4;
     switch (cause) {
+        case kCallOfProgram:                                return ARCH_TRAP_CALL;
         case kBreakpoint:                                   return 0;
         case kIllegalInstr:                                 return 2;
         case kInstrMisaligned:
@@ -100,6 +102,16 @@ extern "C" void arch_trap_switch(arch_trap_frame* f, void* from, void* to) {
 }
 
 // Called by trap.S with a pointer to 32 bytes of stack for the frame.
+// What stopped a program without rights. Its instructions lie in its space and not where the kernel
+// reads, so nothing is said of their length.
+extern "C" void arch_trap_describe(arch_trap_frame* f, arch_u64 cause, arch_u64 pc, arch_u64 value) {
+    f->cause     = cause;
+    f->pc        = pc;
+    f->kind      = classify(cause);
+    f->addr      = (f->kind == ARCH_TRAP_PAGE_FAULT || f->kind == ARCH_TRAP_UNALIGNED) ? value : 0;
+    f->instr_len = 0;
+}
+
 extern "C" void arch_trap_dispatch(arch_trap_frame* f) {
     static_assert(sizeof(arch_trap_frame) == 32,
                   "trap.S reserves 32 bytes above the saved registers");

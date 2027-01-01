@@ -276,7 +276,19 @@ void armv7a_width() {
 
 }  // namespace
 
+// An entry that leads to the next table: its address comes back, and it lets everything through that the last one allows.
+void tables() {
+    constexpr arch_u64 kTable = 0x12'3456'7000ull;
+    check(arch::riscv64::encode_table(kTable) == ((kTable >> 12) << 10 | 1), "riscv64: a table is valid and has no rights");
+    check(arch::aarch64::encode_table(kTable) == (kTable | 3), "aarch64: a table is 0b11 and its address");
+    check(arch::x86_64::encode_table(kTable) == (kTable | 0x27), "x86_64: a table is writable and a program's");
+    check(arch::riscv64::entry_phys(arch::riscv64::encode_table(kTable)) == kTable, "riscv64: the table's address");
+    check(arch::aarch64::entry_phys(arch::aarch64::encode_table(kTable)) == kTable, "aarch64: the table's address");
+    check(arch::x86_64::entry_phys(arch::x86_64::encode_table(kTable)) == kTable, "x86_64: the table's address");
+}
+
 int main() {
+    tables();
     exact_values();
     agreement();
     armv7a_width();
