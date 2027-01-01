@@ -45,9 +45,12 @@ struct Data {
         for (;;) data->ask[1](data->count, 0, 0, 0, 0, 0);
     }
     if (data->mode == kRuns) reinterpret_cast<void (*)()>(data)();
-    // What a compiler places at a multiple of 16 does not lie there if the stack was not as a call leaves it.
+    // What a compiler places at a multiple of 16 lies there only if the stack is as a call leaves it; and it would take
+    // that for granted, so it is not told whose address this is.
     alignas(16) volatile long first = 1;
-    const long answer = data->ask[0](reinterpret_cast<unsigned long>(&first) % 16 ? 0 : first, 2, 3, 4, 5, 6);
+    unsigned long place = reinterpret_cast<unsigned long>(&first);
+    asm volatile("" : "+r"(place));
+    const long answer = data->ask[0](place % 16 ? 0 : first, 2, 3, 4, 5, 6);
     data->ask[0](answer, 0, 0, 0, 0, 0);
     data->ask[0](program_keeps(data->ask[0], 4711), 0, 0, 0, 0, 0);
     data->ask[0](*data->forbidden, 0, 0, 0, 0, 0);
