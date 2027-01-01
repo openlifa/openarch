@@ -50,3 +50,8 @@ extern "C" void* arch_cpu_tls(void) {
 extern "C" void arch_cpu_set_tls(void* p) {
     asm volatile("msr tpidr_el0, %0" :: "r"(p));
 }
+
+// An interrupt that is there ends the `wfi` though it is off; it is taken as soon as they are on.
+extern "C" void arch_cpu_rest(void) {
+    asm volatile("dsb sy\n\twfi\n\tmsr daifclr, #2\n\tisb\n\tmsr daifset, #2" ::: "memory");
+}

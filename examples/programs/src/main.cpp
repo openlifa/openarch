@@ -119,7 +119,14 @@ bool asks(int which, arch_u32 number, long first) {
         && static_cast<long>(arch::argument(g_state[which], 0)) == first;
 }
 
+volatile int g_interrupts = 0;
+
 void on_trap(arch::trap_frame* frame) {
+    if (arch::kind_of(*frame) == arch::trap_kind::interrupt) {
+        machine::interrupt_taken();
+        g_interrupts = g_interrupts + 1;
+        return;
+    }
     machine::print("the kernel trapped, by a cause of kind ");
     machine::print_int(frame->kind);
     machine::print("\n");
@@ -136,6 +143,10 @@ extern "C" int probe_main() {
     arch::use_space(address(first));
     said("its kernel is in a space", arch::current_space() == address(first)
          && arch::user_processor_bytes() <= sizeof g_processor && arch::user_bytes() <= sizeof g_state[0]);
+
+    machine::interrupt_soon();
+    arch::rest();
+    said("its kernel rests until there is an interrupt", g_interrupts == 1 && !arch::interrupts_enabled());
 
     bool held = asks(0, kPresent, 1);
     for (int at = 1; at < 6; ++at) held = held && arch::argument(g_state[0], at) == static_cast<arch_u64>(at + 1);

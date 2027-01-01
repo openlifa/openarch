@@ -121,3 +121,8 @@ extern "C" void* arch_cpu_tls(void) {
 extern "C" void arch_cpu_set_tls(void* p) {
     wrmsr(kIa32FsBase, reinterpret_cast<arch_u64>(p));
 }
+
+// `sti` lets none in before the next instruction is over, so one that is there already ends the `hlt`.
+extern "C" void arch_cpu_rest(void) {
+    asm volatile("sti\n\thlt\n\tcli" ::: "memory");
+}

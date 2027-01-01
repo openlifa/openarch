@@ -231,7 +231,7 @@ jobs:
           set -euo pipefail
           mcpp run --target ${{ matrix.triple }} 2>&1 | tee run.log
           grep -q "programs ok" run.log
-          test "$(grep -c "program: " run.log)" = 8
+          test "$(grep -c "program: " run.log)" = 9
 
       - name: The template generates a project that builds for all three machines
         # The claim here is host-independent — the template's CONTENT builds for

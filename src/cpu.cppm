@@ -79,4 +79,7 @@ enum class barrier {
 
 inline void fence(barrier b) noexcept { ::arch_cpu_fence(static_cast<int>(b)); }
 
+// With interrupts off before and after: sleeps until there is one, and the handler had it.
+inline void rest() noexcept { ::arch_cpu_rest(); }
+
 }  // namespace arch

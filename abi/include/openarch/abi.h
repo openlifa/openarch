@@ -234,6 +234,11 @@ void* arch_cpu_percpu(void);
 void  arch_cpu_set_percpu(void* p);
 void  arch_cpu_fence(int barrier);
 
+/* 0.10: called with interrupts off, and returns with them off. The processor
+ * sleeps until there is one, which the handler has had before this returns; one
+ * that was there already is enough. What a kernel does where nothing runs. */
+void  arch_cpu_rest(void);
+
 /* ⭐ THE OTHER POINTER SLOT: THE ONE THE RUNNING *CONTEXT* OWNS, NOT THE ONE
  * THE PROCESSOR OWNS.
  *

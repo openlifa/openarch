@@ -75,3 +75,8 @@ extern "C" void* arch_cpu_tls(void) {
 extern "C" void arch_cpu_set_tls(void* p) {
     asm volatile("mv tp, %0" :: "r"(p));
 }
+
+// An interrupt that is there ends the `wfi` though it is off; it is taken as soon as they are on.
+extern "C" void arch_cpu_rest(void) {
+    asm volatile("wfi\n\tcsrsi mstatus, 8\n\tcsrci mstatus, 8" ::: "memory");
+}
