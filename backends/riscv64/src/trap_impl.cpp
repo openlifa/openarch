@@ -154,9 +154,16 @@ extern "C" void arch_trap_dispatch(arch_trap_frame* f) {
         // is away, another trap in another context overwrites it; on return
         // the `mret` below would resume at that other context's address. Saved
         // in this frame — which is this context's stack — and put back.
+        // So is what `mret` returns to beside the address: each `mret` leaves the least
+        // of rights in `MPP`, so a context that is resumed after one of another's would
+        // go on without its own.
+        constexpr arch_u64 kReturnsTo = 3ULL << 11 | 1ULL << 7;   // MPP, MPIE
+        arch_u64 status;
+        asm volatile("csrr %0, mstatus" : "=r"(status));
         const auto epc = read_mepc();
         arch_context_switch(from, to);
         write_mepc(epc);
+        asm volatile("csrc mstatus, %0\n\tcsrs mstatus, %1" :: "r"(kReturnsTo), "r"(status & kReturnsTo) : "memory");
     }
 }
 

@@ -126,11 +126,24 @@ bool asks(int which, arch_u32 number, long first) {
 }
 
 volatile int g_interrupts = 0;
+bool g_turns = false;
+arch::context g_first, g_other;
+alignas(16) unsigned char g_other_stack[4096];
+// It is interrupted itself, and then the first goes on, which an interrupt took out of its work.
+void other(void*) {
+    machine::interrupt_soon();
+    arch::rest();
+    arch::context_switch(g_other, g_first);
+}
 
 void on_trap(arch::trap_frame* frame) {
     if (arch::kind_of(*frame) == arch::trap_kind::interrupt) {
         machine::interrupt_taken();
         g_interrupts = g_interrupts + 1;
+        if (g_turns) {
+            g_turns = false;
+            arch::trap_switch(frame, g_first, g_other);
+        }
         return;
     }
     machine::print("the kernel trapped, by a cause of kind ");
@@ -159,6 +172,11 @@ extern "C" int probe_main() {
     machine::interrupt_soon();
     for (int turn = 0; turn < 100'000'000 && g_interrupts == 1; ++turn) arch::take_interrupts();
     said("and takes one in the midst of its work", g_interrupts == 2 && !arch::interrupts_enabled());
+    arch::context_init(g_other, other, nullptr, g_other_stack + sizeof g_other_stack);
+    g_turns = true;
+    machine::interrupt_soon();
+    arch::rest();
+    said("an interrupt has another go on, and the first has its rights after it", g_interrupts == 4 && !arch::interrupts_enabled());
 
     bool held = asks(0, kPresent, 1);
     for (int at = 1; at < 6; ++at) held = held && arch::argument(g_state[0], at) == static_cast<arch_u64>(at + 1);
