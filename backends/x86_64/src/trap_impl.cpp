@@ -27,6 +27,8 @@
 // aarch64 could never have shown.
 #include <openarch/abi.h>
 
+#include "gates.h"
+
 extern "C" const arch_u64 arch_trap_stub_table[256];
 
 namespace {
@@ -99,6 +101,11 @@ alignas(16) Gate g_idt[256];
 // one bit and nothing reports the choice.
 constexpr arch_u32 kInterruptGate64 = 0x8Eu;
 
+// One that a program without rights may raise itself.
+constexpr arch_u32 kUserGate64 = 0xEEu;
+constexpr int kVecBreakpoint = 3;
+bool g_has_fault_stack = false;
+
 arch_u32 current_cs() noexcept {
     // ⚠️ READ RATHER THAN ASSUMED. A gate names a code segment by selector, and
     // 0x08 is only the conventional first GDT entry. This backend does not own
@@ -115,9 +122,12 @@ void set_gate(int vector, arch_u64 handler, arch_u32 cs) noexcept {
     Gate& g       = g_idt[vector];
     g.offset_low  = static_cast<arch_u32>(handler)         & 0xFFFFu;
     g.selector    = cs;
-    g.ist         = 0;
+    // These three come whatever the stack is like, so they have one of their own where there is one.
+    const bool is_apart = vector == 2 || vector == 8 || vector == 18;
+    g.ist         = is_apart && g_has_fault_stack ? kFaultStack : 0;
     g.reserved0   = 0;
-    g.type_attr   = kInterruptGate64;
+    const bool is_any = vector == kVecBreakpoint || vector == kCallVector;
+    g.type_attr   = is_any ? kUserGate64 : kInterruptGate64;
     g.offset_mid  = static_cast<arch_u32>(handler >> 16)   & 0xFFFFu;
     g.offset_high = static_cast<arch_u32>(handler >> 32);
     g.reserved1   = 0;
@@ -129,7 +139,6 @@ void set_gate(int vector, arch_u64 handler, arch_u32 cs) noexcept {
 // aarch64 has `ESR_EL1`, both of which encode a class and a reason; here the
 // entry point IS the reason, which is why there are 256 of them.
 constexpr int kVecDebug         = 1;
-constexpr int kVecBreakpoint    = 3;
 constexpr int kVecOverflow      = 4;
 constexpr int kVecInvalidOpcode = 6;
 constexpr int kVecAlignCheck    = 17;
@@ -137,6 +146,7 @@ constexpr int kVecPageFault     = 14;
 constexpr int kVecFirstExternal = 32;
 
 int classify(arch_u64 vector) noexcept {
+    if (vector == kCallVector) return ARCH_TRAP_CALL;
     if (vector >= kVecFirstExternal) return ARCH_TRAP_INTERRUPT;
     switch (vector) {
         case kVecBreakpoint:
@@ -191,15 +201,13 @@ extern "C" void arch_trap_switch(arch_trap_frame* f, void* from, void* to) {
     g_switch_to   = to;
 }
 
-extern "C" void arch_trap_dispatch(arch_trap_frame* f, Raw* raw) {
-    static_assert(sizeof(arch_trap_frame) == 32,
-                  "trap.S reserves 32 bytes below the saved registers");
+// What happened, in the words of every machine; of the kernel, or of a program without rights.
+extern "C" void arch_trap_describe(arch_trap_frame* f, arch_u64 vector, arch_u64 pc) {
+    f->cause = vector;
+    f->kind  = classify(vector);
+    f->addr  = (vector == kVecPageFault) ? read_cr2() : 0;
 
-    f->cause = raw->vector;
-    f->kind  = classify(raw->vector);
-    f->addr  = (raw->vector == kVecPageFault) ? read_cr2() : 0;
-
-    if (reports_next_instruction(raw->vector)) {
+    if (reports_next_instruction(vector)) {
         // ⚠️ ONE BYTE, BECAUSE THE ONLY BREAKPOINT THIS CAN BE IS `0xCC`.
         //
         // `int3` has two encodings: the one-byte `CC`, which every compiler and
@@ -215,7 +223,7 @@ extern "C" void arch_trap_dispatch(arch_trap_frame* f, Raw* raw) {
         // place a reader can find rather than an ambiguity spread over the
         // handler.
         f->instr_len = 1;
-        f->pc        = raw->rip - f->instr_len;
+        f->pc        = pc - f->instr_len;
     } else {
         // ⚠️ ZERO, AND IT IS A STATEMENT RATHER THAN A DEFAULT. On riscv the
         // backend reads two bytes at `pc` and knows the length from the low
@@ -225,8 +233,15 @@ extern "C" void arch_trap_dispatch(arch_trap_frame* f, Raw* raw) {
         // to step past a fault on this machine has to decode it itself, and
         // reporting zero says so rather than offering a number that is wrong.
         f->instr_len = 0;
-        f->pc        = raw->rip;
+        f->pc        = pc;
     }
+}
+
+extern "C" void arch_trap_dispatch(arch_trap_frame* f, Raw* raw) {
+    static_assert(sizeof(arch_trap_frame) == 32,
+                  "trap.S reserves 32 bytes below the saved registers");
+
+    arch_trap_describe(f, raw->vector, raw->rip);
 
     if (g_handler) g_handler(f);
 
@@ -252,16 +267,24 @@ extern "C" void arch_trap_dispatch(arch_trap_frame* f, Raw* raw) {
     }
 }
 
-extern "C" arch_trap_handler_fn arch_trap_set_handler(arch_trap_handler_fn h) {
-    const auto prev = g_handler;
-    g_handler = h;
-
+static void install() {
     const arch_u32 cs = current_cs();
     for (int v = 0; v < 256; ++v) set_gate(v, arch_trap_stub_table[v], cs);
 
     const Idtr idtr{ sizeof(g_idt) - 1, reinterpret_cast<arch_u64>(&g_idt[0]) };
     asm volatile("lidt %0" :: "m"(idtr) : "memory");
+}
 
+extern "C" void arch_gates_install(void) {
+    g_has_fault_stack = true;
+    install();
+}
+
+extern "C" arch_trap_handler_fn arch_trap_set_handler(arch_trap_handler_fn h) {
+    const auto prev = g_handler;
+    g_handler = h;
+
+    install();
     return prev;
 }
 

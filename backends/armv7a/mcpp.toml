@@ -20,7 +20,7 @@
 [package]
 namespace   = "mcpplibs"
 name        = "openarch-armv7a"
-version     = "0.9.0"
+version     = "0.10.0"
 description = "openarch's armv7a backend: the instructions behind the ABI, on the first machine here whose page-table entry is 32 bits"
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]

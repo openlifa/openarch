@@ -1,0 +1,33 @@
+[package]
+name    = "programs"
+version = "0.1.0"
+
+# One source for three machines, as in ../switch, whose boot code and console this uses.
+[build]
+sources = ["src/main.cpp"]
+
+[target.riscv64-none-elf]
+sysroot = ""
+
+[target.aarch64-none-elf]
+sysroot = ""
+
+[target.x86_64-none-elf]
+sysroot = ""
+
+[target.'cfg(arch = "riscv64")'.build]
+sources = ["../switch/src/machine_riscv64.cpp", "src/riscv64.cpp"]
+
+[target.'cfg(arch = "aarch64")'.build]
+sources = ["../switch/src/machine_aarch64.cpp", "src/aarch64.cpp"]
+
+[target.'cfg(arch = "x86_64")'.build]
+sources = ["../switch/src/machine_x86_64.cpp", "../switch/src/boot_x86_64.S", "src/x86_64.cpp"]
+
+[dependencies]
+openarch = { path = "../.." }
+
+[xlings.workspace]
+qemu-riscv = ""
+qemu-arm   = ""
+qemu-x86   = ""

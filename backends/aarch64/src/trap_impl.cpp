@@ -21,6 +21,7 @@ constexpr arch_u64 kEcInstrAbortEq  = 0x21;
 constexpr arch_u64 kEcDataAbortLo   = 0x24;
 constexpr arch_u64 kEcDataAbortEq   = 0x25;
 constexpr arch_u64 kEcBrk           = 0x3C;
+constexpr arch_u64 kEcSvc           = 0x15;   // `svc`, by which a program asks
 
 inline arch_u64 read_esr() noexcept {
     arch_u64 v; asm volatile("mrs %0, esr_el1" : "=r"(v)); return v;
@@ -85,6 +86,7 @@ int classify(arch_u64 slot, arch_u64 esr) noexcept {
         default:        break;                 // synchronous; ask ESR_EL1
     }
     switch ((esr >> kEcShift) & kEcMask) {
+        case kEcSvc:                                        return ARCH_TRAP_CALL;
         case kEcBrk:                                        return 0;
         case kEcUnknown:
         case kEcIllegalState:                               return 2;
@@ -108,6 +110,19 @@ extern "C" void arch_trap_switch(arch_trap_frame* f, void* from, void* to) {
 
 // Called by the common path in trap.S. `slot` is the vector index the hardware
 // selected, which no register records.
+// What happened, in the words of every machine; of the kernel, or of a program without rights.
+extern "C" void arch_trap_describe(arch_trap_frame* f, arch_u64 slot, arch_u64 esr, arch_u64 pc, arch_u64 far) {
+    f->cause = esr | (slot << 32);
+    f->pc    = pc;
+    f->kind  = classify(slot, esr);
+    f->addr  = (f->kind == 1
+                || f->kind == 3) ? far : 0;
+
+    // Always four. aarch64 has one instruction width, which is why this field
+    // looked unnecessary until riscv showed otherwise.
+    f->instr_len = 4;
+}
+
 extern "C" void arch_trap_dispatch(arch_trap_frame* f,
                                    arch_u64 slot) {
     static_assert(sizeof(arch_trap_frame) == 32,
@@ -118,15 +133,7 @@ extern "C" void arch_trap_dispatch(arch_trap_frame* f,
     // ESR would discard the half of the classification that is not in it. The
     // slot goes in the high bits, where an ESR value cannot reach: ESR_EL1's
     // defined fields stop at bit 31.
-    f->cause = esr | (slot << 32);
-    f->pc    = read_elr();
-    f->kind  = classify(slot, esr);
-    f->addr  = (f->kind == 1
-                || f->kind == 3) ? read_far() : 0;
-
-    // Always four. aarch64 has one instruction width, which is why this field
-    // looked unnecessary until riscv showed otherwise.
-    f->instr_len = 4;
+    arch_trap_describe(f, slot, esr, read_elr(), read_far());
 
     if (g_handler) g_handler(f);
 

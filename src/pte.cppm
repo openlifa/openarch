@@ -89,6 +89,9 @@ inline pte make_leaf(arch_u64 phys, perm p, memory_type mt,
 }
 
 // Whether an entry maps anything.
+// An entry that leads to the next table.
+inline pte make_table(arch_u64 phys) noexcept { return pte{ ::arch_pte_make_table(phys) }; }
+
 inline bool is_valid(pte e) noexcept { return ::arch_pte_valid(e.bits) != 0; }
 
 // The physical address an entry maps, or zero if it maps nothing.

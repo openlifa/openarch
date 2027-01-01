@@ -26,6 +26,7 @@ constexpr arch_u64 kInstrMisaligned = 0;
 constexpr arch_u64 kIllegalInstr    = 2;
 constexpr arch_u64 kBreakpoint      = 3;
 constexpr arch_u64 kLoadMisaligned  = 4;
+constexpr arch_u64 kCallOfProgram   = 8;    // `ecall`, by which a program asks
 constexpr arch_u64 kStoreMisaligned = 6;
 constexpr arch_u64 kInstrPageFault  = 12;
 constexpr arch_u64 kLoadPageFault   = 13;
@@ -79,6 +80,7 @@ void* g_switch_to   = nullptr;
 int classify(arch_u64 cause) noexcept {
         if (cause & kCauseInterrupt) return 4;
     switch (cause) {
+        case kCallOfProgram:                                return ARCH_TRAP_CALL;
         case kBreakpoint:                                   return 0;
         case kIllegalInstr:                                 return 2;
         case kInstrMisaligned:
@@ -100,6 +102,16 @@ extern "C" void arch_trap_switch(arch_trap_frame* f, void* from, void* to) {
 }
 
 // Called by trap.S with a pointer to 32 bytes of stack for the frame.
+// What stopped a program without rights. Its instructions lie in its space and not where the kernel
+// reads, so nothing is said of their length.
+extern "C" void arch_trap_describe(arch_trap_frame* f, arch_u64 cause, arch_u64 pc, arch_u64 value) {
+    f->cause     = cause;
+    f->pc        = pc;
+    f->kind      = classify(cause);
+    f->addr      = (f->kind == ARCH_TRAP_PAGE_FAULT || f->kind == ARCH_TRAP_UNALIGNED) ? value : 0;
+    f->instr_len = 0;
+}
+
 extern "C" void arch_trap_dispatch(arch_trap_frame* f) {
     static_assert(sizeof(arch_trap_frame) == 32,
                   "trap.S reserves 32 bytes above the saved registers");
@@ -142,9 +154,16 @@ extern "C" void arch_trap_dispatch(arch_trap_frame* f) {
         // is away, another trap in another context overwrites it; on return
         // the `mret` below would resume at that other context's address. Saved
         // in this frame — which is this context's stack — and put back.
+        // So is what `mret` returns to beside the address: each `mret` leaves the least
+        // of rights in `MPP`, so a context that is resumed after one of another's would
+        // go on without its own.
+        constexpr arch_u64 kReturnsTo = 3ULL << 11 | 1ULL << 7;   // MPP, MPIE
+        arch_u64 status;
+        asm volatile("csrr %0, mstatus" : "=r"(status));
         const auto epc = read_mepc();
         arch_context_switch(from, to);
         write_mepc(epc);
+        asm volatile("csrc mstatus, %0\n\tcsrs mstatus, %1" :: "r"(kReturnsTo), "r"(status & kReturnsTo) : "memory");
     }
 }
 

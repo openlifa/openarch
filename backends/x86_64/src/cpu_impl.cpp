@@ -121,3 +121,15 @@ extern "C" void* arch_cpu_tls(void) {
 extern "C" void arch_cpu_set_tls(void* p) {
     wrmsr(kIa32FsBase, reinterpret_cast<arch_u64>(p));
 }
+
+// `sti` lets none in before the next instruction is over, so one that is there already ends the `hlt`.
+// The handler's registers are a called function's, so nothing of the caller's may lie in those here.
+#define WHAT_A_CALL_LOSES "memory", "cc", "rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11", \
+    "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", \
+    "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm14", "xmm15"
+extern "C" void arch_cpu_rest(void) {
+    asm volatile("sti\n\thlt\n\tcli" ::: WHAT_A_CALL_LOSES);
+}
+extern "C" void arch_cpu_take_interrupts(void) {
+    asm volatile("sti\n\tnop\n\tcli" ::: WHAT_A_CALL_LOSES);
+}

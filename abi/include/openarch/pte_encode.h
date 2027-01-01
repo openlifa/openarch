@@ -120,6 +120,10 @@ inline arch_u64 entry_phys(arch_u64 bits) noexcept {
     return ((bits & kPpnMask) >> kPpnShift) << 12;
 }
 
+
+inline arch_u64 encode_table(arch_u64 phys) noexcept {
+    return kV | (((phys >> 12) << kPpnShift) & kPpnMask);
+}
 }  // namespace riscv64
 
 // ── aarch64: the stage-1 leaf descriptor, 4KiB granule ──────────────────────
@@ -211,6 +215,10 @@ inline arch_u64 entry_phys(arch_u64 bits) noexcept {
     return bits & kOaMask;
 }
 
+
+inline arch_u64 encode_table(arch_u64 phys) noexcept {
+    return kValidPage | (phys & kOaMask);
+}
 }  // namespace aarch64
 
 // ── x86_64: the 4-level paging leaf entry, 4KiB page ────────────────────────
@@ -308,6 +316,11 @@ inline arch_u64 entry_phys(arch_u64 bits) noexcept {
     return bits & kAddrMask;
 }
 
+
+// The tables let everything through: the last one decides.
+inline arch_u64 encode_table(arch_u64 phys) noexcept {
+    return kP | kRw | kUs | kA | (phys & kAddrMask);
+}
 }  // namespace x86_64
 
 // ─── armv7a ────────────────────────────────────────────────────────────────

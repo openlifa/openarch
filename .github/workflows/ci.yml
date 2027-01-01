@@ -225,6 +225,14 @@ jobs:
       # which on a Windows runner is `/d/a/openarch/openarch` under Git Bash
       # while mcpp wants a native path — a mismatch this repository has been
       # bitten by before.
+      - name: Programs without rights run by the same source on ${{ matrix.arch }}
+        working-directory: examples/programs
+        run: |
+          set -euo pipefail
+          mcpp run --target ${{ matrix.triple }} 2>&1 | tee run.log
+          grep -q "programs ok" run.log
+          test "$(grep -c "program: " run.log)" = 12
+
       - name: The template generates a project that builds for all three machines
         # The claim here is host-independent — the template's CONTENT builds for
         # all three machines — so one row is the right place for it. The per-row
@@ -659,7 +667,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-14, windows-2022]
+        os: [ubuntu-24.04, macos-15, windows-2022]
     defaults:
       run:
         shell: bash
@@ -749,7 +757,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, windows-2022]
+        os: [macos-15, windows-2022]
     defaults:
       run:
         shell: bash

@@ -99,21 +99,14 @@ _start:
     /* CR4.PAE. Long mode requires it; without it the mode switch below is a
      * #GP rather than a transition. */
     movl    %cr4, %eax
-    orl     $(1 << 5), %eax
+    orl     $((1 << 5) | (1 << 9) | (1 << 10)), %eax    /* and SSE, which a compiler uses for this target */
     movl    %eax, %cr4
 
-    /* EFER: LME to enable long mode, NXE so that bit 63 of a page-table entry
-     * means "no execute" rather than "reserved".
-     *
-     * ⚠️ NXE IS NOT DECORATION HERE. `openarch.pte`'s encoder sets that bit for
-     * a non-executable mapping. With NXE clear the processor treats it as a
-     * reserved bit and every access through such an entry is a page fault —
-     * which is the encoder producing entries that are correct by the manual and
-     * fatal on the machine. The backend's `install_memory_attributes` sets it
-     * too, for a kernel that reaches this layer by some other route. */
+    /* EFER: LME to enable long mode. NXE, without which a mapping that is not to be executed is a fault whenever it is
+     * used, is `install_memory_attributes`'s: what an entry says means nothing before that was called. */
     movl    $0xC0000080, %ecx
     rdmsr
-    orl     $((1 << 8) | (1 << 11)), %eax
+    orl     $(1 << 8), %eax
     wrmsr
 
     /* CR0.PG. Paging on; the processor is in long mode from this instruction,

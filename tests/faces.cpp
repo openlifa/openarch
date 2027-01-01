@@ -63,6 +63,13 @@ static_assert(static_cast<int>(arch::trap_kind::illegal)    == ARCH_TRAP_ILLEGAL
 static_assert(static_cast<int>(arch::trap_kind::unaligned)  == ARCH_TRAP_UNALIGNED);
 static_assert(static_cast<int>(arch::trap_kind::interrupt)  == ARCH_TRAP_INTERRUPT);
 static_assert(static_cast<int>(arch::trap_kind::other)      == ARCH_TRAP_OTHER);
+static_assert(static_cast<int>(arch::trap_kind::call)       == ARCH_TRAP_CALL);
+static_assert(static_cast<int>(arch::user_register::pc)       == ARCH_USER_PC);
+static_assert(static_cast<int>(arch::user_register::stack)    == ARCH_USER_STACK);
+static_assert(static_cast<int>(arch::user_register::tls)      == ARCH_USER_TLS);
+static_assert(static_cast<int>(arch::user_register::number)   == ARCH_USER_NUMBER);
+static_assert(static_cast<int>(arch::user_register::result)   == ARCH_USER_RESULT);
+static_assert(static_cast<int>(arch::user_register::argument) == ARCH_USER_ARGUMENT);
 
 static_assert(static_cast<int>(arch::barrier::memory)   == ARCH_BARRIER_MEMORY);
 static_assert(static_cast<int>(arch::barrier::store)    == ARCH_BARRIER_STORE);

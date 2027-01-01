@@ -47,3 +47,12 @@ extern "C" void arch_cpu_fence(int b) {
 namespace { void* g_tls = nullptr; }
 extern "C" void* arch_cpu_tls(void)        { return g_tls; }
 extern "C" void  arch_cpu_set_tls(void* p) { g_tls = p; }
+
+// An interrupt that is there ends the `wfi` though it is off; it is taken as soon as they are on.
+// Calls, and never put into the caller: the handler keeps what a called function does.
+extern "C" [[gnu::noinline]] void arch_cpu_rest(void) {
+    asm volatile("dsb\n\twfi\n\tcpsie i\n\tisb\n\tcpsid i" ::: "memory");
+}
+extern "C" [[gnu::noinline]] void arch_cpu_take_interrupts(void) {
+    asm volatile("cpsie i\n\tisb\n\tcpsid i" ::: "memory");
+}
