@@ -142,6 +142,7 @@ namespace {
 
 arch::context g_pre_main;
 arch::context g_pre_task;
+arch::context g_pre_other;
 alignas(16) unsigned char g_pre_stack[4096];
 
 volatile int g_pre_steps   = 0;   // advanced only by the preempted task
@@ -154,7 +155,10 @@ void on_preempt(arch::trap_frame* f) {
     // is what lets the task reach its own `context_switch` back.
     if (g_pre_resumed) return;
     g_pre_resumed = 1;
-    arch::trap_switch(f, g_pre_main, g_pre_task);
+    // A handler that changes its mind: the first call names what was interrupted,
+    // the last one what goes on, and nobody runs that was asked for in between.
+    arch::trap_switch(f, g_pre_main, g_pre_other);
+    arch::trap_switch(f, g_pre_other, g_pre_task);
 }
 
 [[noreturn]] void preempted_task(void*) {

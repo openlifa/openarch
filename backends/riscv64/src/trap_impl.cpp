@@ -97,7 +97,7 @@ int classify(arch_u64 cause) noexcept {
 
 extern "C" void arch_trap_switch(arch_trap_frame* f, void* from, void* to) {
     (void)f;
-    g_switch_from = from;
+    if (!g_switch_to) g_switch_from = from;   // the first one names what was interrupted (abi.h)
     g_switch_to   = to;
 }
 
