@@ -18,6 +18,11 @@ is the capability that made admitting a partial backend worth doing: a
 microcontroller is exactly where a hand-written task switcher is otherwise
 re-invented per project.
 
+`openarch-xtensa` is the second partial backend: LX6 and LX7 without register
+windows (the `call0` convention). It has no address space, and it is the first
+to declare `openarch:cycles` and, with riscv64, `openarch:lines`. The probe
+prints the same bytes on it, in Espressif's emulator and on an ESP32-S3.
+
 ## What this is, and what it is not
 
 | | |
@@ -188,7 +193,27 @@ entry that was changed, and `make_table` for the entries between the root and a
 page. Who maps what is the kernel's. On aarch64 a space is the lower half of the
 addresses, and `use_space` turns paging on where it was off.
 
-Capability: `openarch:user`. It is not there on Cortex-M and ARMv7-A.
+Capability: `openarch:user`. It is not there on Cortex-M, ARMv7-A and Xtensa.
+
+## Cycles and the lines of interrupts
+
+```cpp
+arch::enable_line(line, level);            // false where the machine has it otherwise
+arch::cycle_alarm(arch::cycles() + 1000);  // one interrupt, at arch::cycle_line()
+switch (arch::line_of(*frame)) { … }       // in the handler
+```
+
+| Capability | What | Where |
+|---|---|---|
+| `openarch:cycles` | the processor's own count, in 64 bits, and an interrupt at one of them | Xtensa |
+| `openarch:lines` | which interrupts reach a processor, at which level | Xtensa, riscv64 |
+
+The count is no clock: its rate is the processor's, which changes. A constant
+clock is a device's where the architecture has none, and so is what leads a
+device's interrupt to a line. An alarm in the past, or so near that the count
+passes it while it is set, comes at once; each comes once (`examples/interrupts`
+tries every distance from 200 cycles behind to 400 ahead, and an interrupt at
+each cycle of a computation).
 
 ## What is checked, and where
 
@@ -197,6 +222,7 @@ Capability: `openarch:user`. It is not there on Cortex-M and ARMv7-A.
 | The switch reaches, returns and preserves; traps classify; per-CPU round-trips; four barriers are accepted | One probe source, three emulators, in CI |
 | A trap resumes a **different** context | The same probe, on all three; the assertion is a counter the *other* context advanced, not that both printed |
 | A program without rights asks, is answered, keeps its registers, may not read what is the kernel's nor run its own data, is interrupted, and has its own memory at an address another has as well | `examples/programs`, one source, three emulators |
+| Lines and cycles; an interrupt within a loop of the processor's own, a shift and a compare and exchange changes nothing of them | `examples/interrupts`, one source for riscv64 and Xtensa; on an ESP32-S3 by hand |
 | The partial backend preempts | `examples/preempt` on `mps2-an385`, in its own job: two tasks that never yield, each proving it was interrupted |
 | The one-line usage REACHES that backend | Five fresh projects, one per M-profile arch spelling: `openarch = "<version>"` and nothing else must pull the backend in |
 | The entry encodings | A host unit test that holds **all three** encoders at once |

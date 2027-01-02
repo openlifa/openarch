@@ -104,6 +104,8 @@ inline void raise_breakpoint() {
     // same place on all three. The alternative was to tell every handler ever
     // written that `pc` means something different here.
     asm volatile("int3");
+#elif defined(__XTENSA__)
+    asm volatile("break 1, 15");
 #else
 #  error "the probe has no breakpoint instruction for this architecture"
 #endif

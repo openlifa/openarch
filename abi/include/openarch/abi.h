@@ -280,6 +280,47 @@ void  arch_cpu_take_interrupts(void);
 void* arch_cpu_tls(void);
 void  arch_cpu_set_tls(void* p);
 
+/* ── openarch.clock ────────────────────────────────────────────────────────
+ *
+ * Capability `openarch:cycles`. The cycles of the processor that calls, each
+ * has its own. They go on faster or slower as the processor does, and may stand
+ * while it sleeps: they measure what is short, and are no clock. A clock that
+ * is constant is a device's where the architecture has none.
+ *
+ * A machine that counts with fewer bits than 64 has the rest from the backend,
+ * for which the count is read, or an alarm is outstanding, at least once in a
+ * turn of what it has. */
+arch_u64 arch_clock_cycles(void);
+
+/* One interrupt as the count is there, or at once where it was; `~0` for none.
+ * It turns its line on, and off again as it comes: whatever else interrupts,
+ * it comes once. Another alarm takes its place. */
+void     arch_clock_cycle_alarm(arch_u64 at);
+
+/* The line it comes at. */
+arch_u32 arch_clock_cycle_line(void);
+
+/* ── openarch.lines ────────────────────────────────────────────────────────
+ *
+ * Capability `openarch:lines`. The lines by which interrupts reach a processor,
+ * those the architecture numbers; what device is at which of them is the
+ * board's. For the processor that calls. The line an interrupt came at is the
+ * low half of the `cause` its handler is given.
+ *
+ * Of two that wait, the one with the higher level is handled first. A machine
+ * that numbers them the other way round is turned round by its backend, and
+ * where there are no levels all have level 1. */
+
+/* An interrupt at it is taken from here on. 0 where it is not: the level is not
+ * what the machine gives the line, where that cannot be chosen, or it is above
+ * `arch_line_highest`, which no function can handle. */
+int      arch_line_enable(arch_u32 line, arch_u32 level);
+void     arch_line_disable(arch_u32 line);
+
+/* The level a line has, or 0 where there is no such line. */
+arch_u32 arch_line_level(arch_u32 line);
+arch_u32 arch_line_highest(void);
+
 /* ── address spaces (0.10) ─────────────────────────────────────────────────
  *
  * Capability `openarch:address-space`, with the page-table entries above. Every

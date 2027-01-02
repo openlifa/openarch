@@ -36,6 +36,22 @@ cxxflags = ["-mgeneral-regs-only"]
 [target.'cfg(arch = "x86_64")'.build]
 sources = ["src/machine_x86_64.cpp", "src/boot_x86_64.S"]
 
+# The fourth machine is described by its board's package, which has the target, the start, the memory and the
+# runner: an Xtensa is no row of mcpp's own table, and no two chips with one have the same memory.
+#     mcpp run --target xtensalx7-none-elf                        in Espressif's emulator
+#     mcpp run --target xtensalx7-none-elf --features hardware    in the memory of a board
+[target.xtensalx7-none-elf]
+platform = { path = "../../../esp-rt" }
+
+[target.'cfg(arch = "xtensalx7")'.dependencies]
+mcpplibs.esp-rt = { path = "../../../esp-rt" }
+
+[target.'cfg(arch = "xtensalx7")'.build]
+sources = ["src/machine_xtensa.cpp"]
+
+[features]
+hardware = { forward = ["mcpplibs.esp-rt/hardware"] }
+
 [dependencies]
 # ⭐ ONE LINE, AND IT NAMES NEITHER AN ARCHITECTURE NOR A BACKEND. The `backend`
 # feature is on by default and its target-conditional `feature-deps` row selects

@@ -1,0 +1,40 @@
+# openarch on Xtensa, for the cores with interrupt levels and exceptions of
+# Tensilica's second kind (LX6, LX7): contexts, traps, the cycle count and the
+# lines of interrupts.
+#
+# WITHOUT REGISTER WINDOWS. A program for this backend is built for the `call0`
+# convention, in which a function call moves no window and twelve registers need
+# not be written to memory whenever a task is switched. An object built for
+# windows cannot be linked with it; the two are not told apart by the linker.
+#
+# WHAT IT DECLARES, AND WHAT NOT.
+#   `openarch:cycles`  CCOUNT and CCOMPARE0. Their rate is the processor's, which
+#                      a board may change, so this is no clock.
+#   `openarch:clock`   is not here: the architecture has none that is constant. A
+#                      chip's own timer is a device.
+#   `openarch:lines`   the processor's 32 lines. What level each has was decided
+#                      as the core was made.
+#   `openarch:address-space`, `openarch:user`  are not here: no page tables.
+[package]
+namespace   = "mcpplibs"
+name        = "openarch-xtensa"
+version     = "0.10.0"
+description = "openarch for Xtensa LX6 and LX7 without register windows: contexts, traps, cycles and interrupt lines"
+license     = "Apache-2.0"
+authors     = ["mcpplibs"]
+repo        = "https://github.com/mcpplibs/openarch"
+
+provides    = ["openarch-backend",
+               "openarch:percpu-register",
+               "openarch:preemption",
+               "openarch:cycles",
+               "openarch:lines"]
+
+[build]
+sources = ["src/**"]
+
+[targets.openarch-xtensa]
+kind = "lib"
+
+[dependencies]
+openarch-abi = { path = "../../abi" }

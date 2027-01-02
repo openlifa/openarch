@@ -12,6 +12,9 @@ import std;
 int main() {
     const std::string arch = mcpp::target_arch() ? mcpp::target_arch() : "";
 
+    // Its board's package has all that is asked for here.
+    if (arch == "xtensalx7") return 0;
+
     // The memory map. A relative path resolves against the PACKAGE root, which
     // is this directory.
     if (arch == "riscv64")      mcpp::link_script("riscv64.ld");
