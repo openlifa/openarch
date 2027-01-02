@@ -57,6 +57,7 @@ provides    = ["openarch-backend",
                "openarch:address-space",
                "openarch:percpu-register",
                "openarch:preemption",
+               "openarch:lines",
                "openarch:user"]
 
 [build]

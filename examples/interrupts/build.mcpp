@@ -1,0 +1,11 @@
+import mcpp;
+import std;
+
+int main() {
+    const std::string_view arch = mcpp::target_arch() ? mcpp::target_arch() : "";
+    if (arch != "riscv64")
+        return 0;  // a board's package has the rest
+    mcpp::link_script("../switch/riscv64.ld");
+    for (const char* const word : {"qemu-system-riscv64", "-machine", "virt", "-nographic", "-no-reboot", "-bios", "none", "-kernel"})
+        mcpp::runner(word);
+}

@@ -45,7 +45,9 @@ members = [
     "backends/riscv64",
     "backends/aarch64",
     "backends/x86_64",
+    "backends/xtensa",
     "examples/switch",
+    "examples/interrupts",
 ]
 
 # ⚠️ THIS PACKAGE CONTAINS NO INSTRUCTION FOR ANY MACHINE. Every `asm` in the
@@ -147,6 +149,7 @@ backend-aarch64  = []
 backend-x86-64   = []
 backend-cortex-m = []
 backend-armv7a   = []
+backend-xtensa   = []
 
 [target.'cfg(all(arch = "riscv64", os = "none"))'.feature-deps.backend-auto]
 openarch-riscv64 = { path = "backends/riscv64" }
@@ -201,6 +204,11 @@ openarch-cortex-m = { path = "backends/cortex-m" }
 [target.'cfg(all(arch = "thumbv8m.main", os = "none"))'.feature-deps.backend-auto]
 openarch-cortex-m = { path = "backends/cortex-m" }
 
+# The processor is the first word of the triple, which the platform that defines
+# the target chooses: an LX7 runs what an LX6 does not.
+[target.'cfg(all(arch = "xtensalx7", os = "none"))'.feature-deps.backend-auto]
+openarch-xtensa = { path = "backends/xtensa" }
+
 # Named explicitly, so unconditional: asking for a backend by name on a target
 # it does not serve should fail while assembling it, not resolve to nothing.
 [feature-deps.backend-riscv64]
@@ -217,3 +225,6 @@ openarch-cortex-m = { path = "backends/cortex-m" }
 
 [feature-deps.backend-armv7a]
 openarch-armv7a = { path = "backends/armv7a" }
+
+[feature-deps.backend-xtensa]
+openarch-xtensa = { path = "backends/xtensa" }
