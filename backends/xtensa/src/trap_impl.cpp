@@ -11,6 +11,7 @@ extern const arch_u32 openarch_xtensa_vectors[];
 namespace xtensa {
 
 arch_u32 g_handled;
+bool (*g_cycle_alarm_came)();
 
 }  // namespace xtensa
 
@@ -56,18 +57,22 @@ arch_u32 length_at(arch_u32 place) {
 // of it.
 bool is_interrupt_for(arch_trap_frame& frame) {
     const arch_u32 waiting = lines_waiting() & lines_enabled();
-    for (unsigned level = kHighest; level; --level) {
-        const arch_u32 lines = waiting & kLinesOf[level - 1];
-        if (!lines)
-            continue;
-        const unsigned line = static_cast<unsigned>(__builtin_ctz(lines));
-        frame.cause = line;
-        // One that comes again while this one is dealt with is remembered again.
-        if (kRemembered >> line & 1)
-            asm volatile("wsr.intclear %0" : : "a"(1u << line));
-        return line != kCycleLine || cycle_alarm_came();
-    }
-    return false;
+    arch_u32 lines = waiting & kLinesOf[2];
+    static_assert(kHighest == 3);
+    if (!lines)
+        lines = waiting & kLinesOf[1];
+    if (!lines)
+        lines = waiting & kLinesOf[0];
+    if (!lines)
+        return false;
+    unsigned zeros;  // before the first one
+    asm("nsau %0, %1" : "=a"(zeros) : "a"(lines));
+    const unsigned line = 31 - zeros;
+    frame.cause = line;
+    // One that comes again while this one is dealt with is remembered again.
+    if (kRemembered >> line & 1)
+        asm volatile("wsr.intclear %0" : : "a"(1u << line));
+    return line != kCycleLine || !g_cycle_alarm_came || g_cycle_alarm_came();
 }
 
 }  // namespace

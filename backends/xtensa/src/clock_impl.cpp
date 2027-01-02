@@ -43,9 +43,7 @@ void arm() {
     }
 }
 
-}  // namespace
-
-bool xtensa::cycle_alarm_came() {
+bool alarm_came() {
     if (g_alarm > read()) {
         arm();
         return false;
@@ -54,6 +52,8 @@ bool xtensa::cycle_alarm_came() {
     enable_lines(lines_enabled() & ~(1u << kCycleLine));
     return true;
 }
+
+}  // namespace
 
 extern "C" {
 
@@ -64,6 +64,7 @@ arch_u64 arch_clock_cycles(void) {
 void arch_clock_cycle_alarm(arch_u64 at) {
     const Quiet quiet;
     g_alarm = at;
+    g_cycle_alarm_came = alarm_came;
     arch_u32 lines = lines_enabled() & ~(1u << kCycleLine);
     if (at != ~arch_u64{0}) {
         arm();

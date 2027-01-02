@@ -45,8 +45,9 @@ private:
 };
 
 // The interrupt of the cycle count came: true where it is the one that was asked for, which is over
-// then; false where it was only on the way to it.
-bool cycle_alarm_came();
+// then; false where it was only on the way to it. Nobody is asked until there was an alarm, so that a
+// program without one has nothing of it.
+extern bool (*g_cycle_alarm_came)();
 
 // So many interrupts the handler has had.
 extern arch_u32 g_handled;
