@@ -41,10 +41,10 @@ sources = ["src/machine_x86_64.cpp", "src/boot_x86_64.S"]
 #     mcpp run --target xtensalx7-none-elf                        in Espressif's emulator
 #     mcpp run --target xtensalx7-none-elf --features hardware    in the memory of a board
 [target.xtensalx7-none-elf]
-platform = { path = "../../../esp-rt" }
+platform = { name = "mcpplibs.esp-rt", git = "https://github.com/mcpplibs/esp-rt", rev = "d2a2d39f15502464872382c72502d838922ed9ee" }
 
 [target.'cfg(arch = "xtensalx7")'.dependencies]
-mcpplibs.esp-rt = { path = "../../../esp-rt" }
+mcpplibs.esp-rt = { git = "https://github.com/mcpplibs/esp-rt", rev = "d2a2d39f15502464872382c72502d838922ed9ee" }
 
 [target.'cfg(arch = "xtensalx7")'.build]
 sources = ["src/machine_xtensa.cpp"]

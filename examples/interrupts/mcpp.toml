@@ -19,11 +19,11 @@ sources = ["src/raise_riscv64.cpp", "../switch/src/machine_riscv64.cpp"]
 
 # `openarch:cycles' is there on this one only.
 [target.xtensalx7-none-elf]
-platform = { path = "../../../esp-rt" }
+platform = { name = "mcpplibs.esp-rt", git = "https://github.com/mcpplibs/esp-rt", rev = "d2a2d39f15502464872382c72502d838922ed9ee" }
 [target.'cfg(arch = "xtensalx7")'.build]
 sources = ["src/raise_xtensa.cpp", "src/cycles.cpp", "../switch/src/machine_xtensa.cpp"]
 [target.'cfg(arch = "xtensalx7")'.dependencies]
-mcpplibs.esp-rt = { path = "../../../esp-rt" }
+mcpplibs.esp-rt = { git = "https://github.com/mcpplibs/esp-rt", rev = "d2a2d39f15502464872382c72502d838922ed9ee" }
 
 [features]
 hardware = { forward = ["mcpplibs.esp-rt/hardware"] }
