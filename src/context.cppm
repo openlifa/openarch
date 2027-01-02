@@ -94,7 +94,7 @@ struct context {
 // Returns when something switches back to `from`. The first return therefore
 // happens in a different context from the call, which is why the assembly form
 // is load-bearing rather than an optimisation.
-inline void context_switch(context& from, context& to) noexcept {
+[[gnu::always_inline]] inline void context_switch(context& from, context& to) noexcept {
     ::arch_context_switch(&from, &to);
 }
 

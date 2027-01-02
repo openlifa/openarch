@@ -1,4 +1,4 @@
-// openarch.context — what a context has that never ran, in the order of context.S.
+// openarch.context — what a context has that never ran, in the order of trap.S.
 #include <openarch/types.h>
 
 extern "C" void arch_context_entry();
@@ -13,7 +13,7 @@ struct Saved {
     arch_u32 a14;
     arch_u32 a15;
 };
-static_assert(sizeof(Saved) == 24, "context.S stores six words");
+static_assert(sizeof(Saved) == 24, "trap.S stores six words");
 
 }  // namespace
 

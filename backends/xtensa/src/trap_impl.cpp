@@ -29,21 +29,16 @@ void* g_from = nullptr;
 void* g_to = nullptr;
 
 arch_trap_kind kind_of(arch_u32 cause) {
-    switch (cause) {
-        case kBreakpoint:
-            return ARCH_TRAP_BREAKPOINT;
-        case 0:  // an instruction that is none
-        case 8:  // or that is not for this state
-            return ARCH_TRAP_ILLEGAL;
-        case 9:
-            return ARCH_TRAP_UNALIGNED;
-        case 20:  // nothing may be fetched there,
-        case 28:  // loaded,
-        case 29:  // or stored
-            return ARCH_TRAP_PAGE_FAULT;
-        default:
-            return ARCH_TRAP_OTHER;
-    }
+    // An instruction that is none, or is not for this state.
+    constexpr arch_u32 kIllegal = 1u << 0 | 1u << 8;
+    // Nothing may be fetched there, loaded, or stored.
+    constexpr arch_u32 kNotThere = 1u << 20 | 1u << 28 | 1u << 29;
+    const auto is_of = [cause](arch_u32 causes) { return cause < 32 && (causes >> cause & 1); };
+    return cause == kBreakpoint ? ARCH_TRAP_BREAKPOINT
+           : is_of(kIllegal)    ? ARCH_TRAP_ILLEGAL
+           : cause == 9         ? ARCH_TRAP_UNALIGNED
+           : is_of(kNotThere)   ? ARCH_TRAP_PAGE_FAULT
+                                : ARCH_TRAP_OTHER;
 }
 // Instruction memory is read by whole words. The low four bits of the first byte say how long an
 // instruction is.

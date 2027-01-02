@@ -1,7 +1,7 @@
 # The lines by which interrupts reach a processor, and its cycles, asked of two machines by one source.
 # What raises a line is the machine's: a register of a device on riscv64, an instruction on Xtensa.
 #     mcpp run --target riscv64-none-elf
-#     mcpp run --target xtensalx7-none-elf [--features hardware]
+#     [ESP_BOARD=any] mcpp run --target xtensalx7-none-elf
 [package]
 name    = "interrupts"
 version = "0.1.0"
@@ -19,14 +19,11 @@ sources = ["src/raise_riscv64.cpp", "../switch/src/machine_riscv64.cpp"]
 
 # `openarch:cycles' is there on this one only.
 [target.xtensalx7-none-elf]
-platform = { name = "mcpplibs.esp-rt", git = "https://github.com/mcpplibs/esp-rt", rev = "d2a2d39f15502464872382c72502d838922ed9ee" }
+platform = { name = "mcpplibs.esp-rt", git = "https://github.com/mcpplibs/esp-rt", rev = "78a8636347a0b82caa647abac6c5a16c6f6fdba5" }
 [target.'cfg(arch = "xtensalx7")'.build]
 sources = ["src/raise_xtensa.cpp", "src/cycles.cpp", "../switch/src/machine_xtensa.cpp"]
 [target.'cfg(arch = "xtensalx7")'.dependencies]
-mcpplibs.esp-rt = { git = "https://github.com/mcpplibs/esp-rt", rev = "d2a2d39f15502464872382c72502d838922ed9ee" }
-
-[features]
-hardware = { forward = ["mcpplibs.esp-rt/hardware"] }
+mcpplibs.esp-rt = { git = "https://github.com/mcpplibs/esp-rt", rev = "78a8636347a0b82caa647abac6c5a16c6f6fdba5" }
 
 [xlings.workspace]
 qemu-riscv = ""
