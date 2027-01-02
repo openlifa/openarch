@@ -24,8 +24,10 @@ sysroot = ""
 [target.'cfg(arch = "riscv64")'.build]
 sources = ["src/machine_riscv64.cpp"]
 
+# The floating-point registers are off as this machine starts, and nothing here switches them on.
 [target.'cfg(arch = "aarch64")'.build]
-sources = ["src/machine_aarch64.cpp"]
+sources  = ["src/machine_aarch64.cpp"]
+cxxflags = ["-mgeneral-regs-only"]
 
 # ⚠️ TWO FILES AND NOT ONE. Every other machine's half is a single `.cpp` whose
 # `asm` block carries a four-instruction entry stub. Reaching the state openarch

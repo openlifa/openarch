@@ -176,6 +176,10 @@ jobs:
           # qemu by hand, because `build.mcpp` could configure no runner for a
           # package that did not exist. The branch is gone, and with it the
           # asymmetry that made the third machine the least-tested one.
+          # Both ways a compiler makes it: what it does to be faster is not in the first. One of
+          # them used registers that were switched off, and the probe said nothing at all.
+          mcpp run --target ${{ matrix.triple }} --profile release 2>&1 | tee release.log
+          grep -q "switch ok"             release.log
           mcpp run --target ${{ matrix.triple }} 2>&1 | tee run.log
           grep -q "task: arg=42"          run.log
           grep -q "witness=7 before=1234" run.log

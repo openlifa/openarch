@@ -59,8 +59,13 @@ provides    = ["openarch-backend",
                "openarch:preemption",
                "openarch:user"]
 
+# What is compiled here uses the general registers only. A trap keeps no others of what it
+# interrupts, and a kernel may run before it has switched the floating-point ones on (CPACR_EL1),
+# where the first use of one is a trap itself. An optimising compiler clears memory with them
+# unless it is told. What does keep them for programs is in assembler (user.S).
 [build]
-sources = ["src/**"]
+sources  = ["src/**"]
+cxxflags = ["-mgeneral-regs-only"]
 
 [targets.openarch-aarch64]
 kind = "lib"
